@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tasks</title>
+  <title>Minimal To-Do</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -292,6 +292,26 @@
       color: var(--muted);
     }
 
+    .photo-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .thumb-preview {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .thumb-preview.visible {
+      display: block;
+    }
+
     /* Sections */
     .section-title {
       font-size: 0.82rem;
@@ -321,7 +341,7 @@
     }
 
     .task-card.done {
-      opacity: 0.62;
+      opacity: 0.72;
     }
 
     .task-main {
@@ -423,10 +443,11 @@
       flex: 1;
     }
 
+    /* Before & After Photo Display */
     .proof-record {
       margin-top: 10px;
       margin-left: 34px;
-      padding: 8px 12px;
+      padding: 10px 12px;
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -434,11 +455,27 @@
       color: var(--muted);
     }
 
-    .proof-record img {
-      max-width: 140px;
+    .before-after-grid {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .ba-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .ba-slot img {
+      width: 125px;
+      height: 125px;
+      object-fit: cover;
       border-radius: 8px;
-      margin-top: 6px;
-      display: block;
+      border: 1px solid var(--border);
     }
 
     /* Modal */
@@ -463,7 +500,7 @@
       border-radius: var(--radius);
       padding: 22px;
       width: 100%;
-      max-width: 430px;
+      max-width: 440px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -474,9 +511,23 @@
       font-weight: 600;
     }
 
-    .ref-preview {
-      max-width: 100%;
-      max-height: 140px;
+    .modal-compare {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .modal-compare-box {
+      flex: 1;
+      min-width: 140px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .modal-compare-box img {
+      width: 100%;
+      height: 130px;
       object-fit: cover;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -562,7 +613,7 @@
         <select id="proofType" onchange="updateProofFields()">
           <option value="none">No proof required (simple check-off)</option>
           <option value="note">Written note of what I did</option>
-          <option value="photo">Photo proof (compare against target/reference)</option>
+          <option value="photo">Before & After photo proof</option>
           <option value="person">Verification from another person (4-digit PIN)</option>
         </select>
 
@@ -571,9 +622,14 @@
         </div>
 
         <div id="photoSetupField" style="display:none; flex-direction:column; gap:8px;">
-          <input id="photoTargetInput" type="text" style="width:100%" placeholder="What must the photo show? (e.g., Groceries in bags)" />
-          <label class="proof-hint">Optional reference picture to compare against later:</label>
-          <input id="photoRefFile" type="file" accept="image/*" />
+          <input id="photoTargetInput" type="text" style="width:100%" placeholder="What should the After photo show? (e.g., Clean desk, groceries put away)" />
+          <label class="proof-hint">Take or upload your "Before" photo now (optional):</label>
+          <div class="photo-upload-box">
+            <button type="button" class="btn-ghost btn-small" onclick="document.getElementById('photoBeforeFile').click()">Choose Before Photo</button>
+            <span id="beforeFileName" class="proof-hint">No photo selected</span>
+            <input id="photoBeforeFile" type="file" accept="image/*" style="display:none" onchange="previewBeforeFile(event)" />
+          </div>
+          <img id="beforeSetupPreview" class="thumb-preview" alt="Before preview" />
         </div>
 
         <div id="personSetupField" style="display:none; gap:8px; flex-wrap:wrap;">
@@ -697,6 +753,8 @@
     };
 
     let activeVerifyId = null;
+    let pendingBeforeDataUrl = null;
+    let pendingAfterDataUrl = null;
     let nagIndex = 0;
 
     const neutralNudges = [
@@ -823,14 +881,6 @@
         try {
           state = { ...state, ...JSON.parse(savedV2) };
         } catch (_) {}
-        return;
-      }
-      const oldTasks = localStorage.getItem("seafoam_tasks_v1");
-      if (oldTasks) {
-        try {
-          const parsed = JSON.parse(oldTasks);
-          state.tasks = parsed.map((t) => ({ ...t, listId: "default" }));
-        } catch (_) {}
       }
     }
 
@@ -948,6 +998,63 @@
       reader.readAsText(file);
     }
 
+    /* Image Compression & Instant Previews */
+    function fileToSmallDataUrl(file, callback) {
+      if (!file) return callback(null);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 480;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.onerror = () => callback(e.target.result);
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewBeforeFile(event) {
+      const file = event.target.files[0];
+      const nameEl = document.getElementById("beforeFileName");
+      const previewEl = document.getElementById("beforeSetupPreview");
+      if (!file) {
+        pendingBeforeDataUrl = null;
+        nameEl.textContent = "No photo selected";
+        previewEl.classList.remove("visible");
+        return;
+      }
+      nameEl.textContent = file.name;
+      fileToSmallDataUrl(file, (dataUrl) => {
+        pendingBeforeDataUrl = dataUrl;
+        previewEl.src = dataUrl;
+        previewEl.classList.add("visible");
+      });
+    }
+
+    function previewAfterFile(event) {
+      const file = event.target.files[0];
+      const nameEl = document.getElementById("afterFileName");
+      const previewEl = document.getElementById("afterModalPreview");
+      if (!file) {
+        pendingAfterDataUrl = null;
+        nameEl.textContent = "No photo selected";
+        previewEl.style.display = "none";
+        return;
+      }
+      nameEl.textContent = file.name;
+      fileToSmallDataUrl(file, (dataUrl) => {
+        pendingAfterDataUrl = dataUrl;
+        previewEl.src = dataUrl;
+        previewEl.style.display = "block";
+      });
+    }
+
     /* Task Creation */
     function toggleProofSetup() {
       const checked = document.getElementById("pinCheckbox").checked;
@@ -961,25 +1068,6 @@
       document.getElementById("personSetupField").style.display = type === "person" ? "flex" : "none";
     }
 
-    function fileToSmallDataUrl(file, callback) {
-      if (!file) return callback(null);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const maxW = 420;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          callback(canvas.toDataURL("image/jpeg", 0.78));
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
     function addTask() {
       const titleEl = document.getElementById("taskTitle");
       const title = titleEl.value.trim();
@@ -989,66 +1077,60 @@
       const pinned = document.getElementById("pinCheckbox").checked;
       const proofType = document.getElementById("proofType").value;
 
-      const finalizeAdd = (refImage) => {
-        let proofConfig = null;
-        if (pinned && proofType !== "none") {
-          if (proofType === "note") {
-            proofConfig = {
-              type: "note",
-              prompt: document.getElementById("notePromptInput").value.trim() || "Write what you did to finish this task:"
-            };
-          } else if (proofType === "photo") {
-            proofConfig = {
-              type: "photo",
-              target: document.getElementById("photoTargetInput").value.trim() || "Photo showing completed task",
-              refImage
-            };
-          } else if (proofType === "person") {
-            const pin = document.getElementById("verifierPinInput").value.trim();
-            if (!/^\d{4}$/.test(pin)) {
-              alert("Please enter a 4-digit PIN for the person verifying this task.");
-              return;
-            }
-            proofConfig = {
-              type: "person",
-              verifierName: document.getElementById("verifierNameInput").value.trim() || "Verifier",
-              pin
-            };
+      let proofConfig = null;
+      if (pinned && proofType !== "none") {
+        if (proofType === "note") {
+          proofConfig = {
+            type: "note",
+            prompt: document.getElementById("notePromptInput").value.trim() || "Write what you did to finish this task:"
+          };
+        } else if (proofType === "photo") {
+          proofConfig = {
+            type: "photo",
+            target: document.getElementById("photoTargetInput").value.trim() || "Take an After photo showing this task is done",
+            beforeImage: pendingBeforeDataUrl
+          };
+        } else if (proofType === "person") {
+          const pin = document.getElementById("verifierPinInput").value.trim();
+          if (!/^\d{4}$/.test(pin)) {
+            alert("Please enter a 4-digit PIN for the person verifying this task.");
+            return;
           }
+          proofConfig = {
+            type: "person",
+            verifierName: document.getElementById("verifierNameInput").value.trim() || "Verifier",
+            pin
+          };
         }
-
-        state.tasks.unshift({
-          id: Date.now().toString(),
-          listId: state.activeListId,
-          title,
-          due,
-          pinned,
-          done: false,
-          subtasks: [],
-          proofConfig,
-          completedProof: null
-        });
-
-        titleEl.value = "";
-        document.getElementById("taskDue").value = "";
-        document.getElementById("pinCheckbox").checked = false;
-        document.getElementById("proofType").value = "none";
-        document.getElementById("notePromptInput").value = "";
-        document.getElementById("photoTargetInput").value = "";
-        document.getElementById("photoRefFile").value = "";
-        document.getElementById("verifierNameInput").value = "";
-        document.getElementById("verifierPinInput").value = "";
-        updateProofFields();
-        toggleProofSetup();
-        save();
-      };
-
-      if (pinned && proofType === "photo") {
-        const refFile = document.getElementById("photoRefFile").files[0];
-        fileToSmallDataUrl(refFile, finalizeAdd);
-      } else {
-        finalizeAdd(null);
       }
+
+      state.tasks.unshift({
+        id: Date.now().toString(),
+        listId: state.activeListId,
+        title,
+        due,
+        pinned,
+        done: false,
+        subtasks: [],
+        proofConfig,
+        completedProof: null
+      });
+
+      titleEl.value = "";
+      document.getElementById("taskDue").value = "";
+      document.getElementById("pinCheckbox").checked = false;
+      document.getElementById("proofType").value = "none";
+      document.getElementById("notePromptInput").value = "";
+      document.getElementById("photoTargetInput").value = "";
+      document.getElementById("photoBeforeFile").value = "";
+      document.getElementById("beforeFileName").textContent = "No photo selected";
+      document.getElementById("beforeSetupPreview").classList.remove("visible");
+      pendingBeforeDataUrl = null;
+      document.getElementById("verifierNameInput").value = "";
+      document.getElementById("verifierPinInput").value = "";
+      updateProofFields();
+      toggleProofSetup();
+      save();
     }
 
     /* Reordering Within Section */
@@ -1128,6 +1210,7 @@
 
     function openVerifyModal(task) {
       activeVerifyId = task.id;
+      pendingAfterDataUrl = null;
       const modal = document.getElementById("verifyModal");
       const titleEl = document.getElementById("modalTitle");
       const descEl = document.getElementById("modalDesc");
@@ -1142,12 +1225,25 @@
         descEl.textContent = cfg.prompt;
         bodyEl.innerHTML = `<textarea id="verifyNoteInput" rows="3" placeholder="Type what you completed..."></textarea>`;
       } else if (cfg.type === "photo") {
-        descEl.textContent = `Required photo: ${cfg.target}`;
-        let refHtml = cfg.refImage ? `<div class="proof-hint">Reference example:</div><img class="ref-preview" src="${cfg.refImage}" />` : "";
+        descEl.textContent = `After photo goal: ${cfg.target}`;
+        const beforeCol = cfg.beforeImage
+          ? `<div class="modal-compare-box">
+               <span class="proof-hint">Before:</span>
+               <img src="${cfg.beforeImage}" alt="Before photo" />
+             </div>`
+          : "";
         bodyEl.innerHTML = `
-          ${refHtml}
-          <input id="verifyPhotoInput" type="file" accept="image/*" capture="environment" />
-          <input id="verifyPhotoCaption" type="text" placeholder="Brief note about your photo (optional)" />
+          <div class="modal-compare">
+            ${beforeCol}
+            <div class="modal-compare-box">
+              <span class="proof-hint">After:</span>
+              <img id="afterModalPreview" style="display:none;" alt="After preview" />
+              <button type="button" class="btn-soft btn-small" onclick="document.getElementById('verifyPhotoInput').click()">Choose After Photo</button>
+              <span id="afterFileName" class="proof-hint">No photo selected</span>
+              <input id="verifyPhotoInput" type="file" accept="image/*" style="display:none" onchange="previewAfterFile(event)" />
+            </div>
+          </div>
+          <input id="verifyPhotoCaption" type="text" placeholder="Optional note about what changed..." />
         `;
       } else if (cfg.type === "person") {
         descEl.textContent = `Ask ${cfg.verifierName} to enter their 4-digit verification PIN.`;
@@ -1159,6 +1255,7 @@
 
     function closeModal() {
       activeVerifyId = null;
+      pendingAfterDataUrl = null;
       document.getElementById("verifyModal").classList.remove("open");
     }
 
@@ -1179,18 +1276,20 @@
         closeModal();
         save();
       } else if (cfg.type === "photo") {
-        const file = document.getElementById("verifyPhotoInput").files[0];
-        if (!file) {
-          errEl.textContent = "Please attach or take a photo to verify completion.";
+        if (!pendingAfterDataUrl) {
+          errEl.textContent = "Please select or take an After photo first.";
           return;
         }
         const caption = document.getElementById("verifyPhotoCaption").value.trim();
-        fileToSmallDataUrl(file, (imgData) => {
-          task.completedProof = { type: "photo", image: imgData, caption };
-          task.done = true;
-          closeModal();
-          save();
-        });
+        task.completedProof = {
+          type: "photo",
+          beforeImage: cfg.beforeImage || null,
+          afterImage: pendingAfterDataUrl,
+          caption
+        };
+        task.done = true;
+        closeModal();
+        save();
       } else if (cfg.type === "person") {
         const entered = document.getElementById("verifyPinEntry").value.trim();
         if (entered !== cfg.pin) {
@@ -1247,7 +1346,7 @@
       let proofLabel = "";
       if (task.pinned && task.proofConfig && !task.done) {
         if (task.proofConfig.type === "note") proofLabel = "Requires written note";
-        if (task.proofConfig.type === "photo") proofLabel = `Photo proof: ${task.proofConfig.target}`;
+        if (task.proofConfig.type === "photo") proofLabel = `Before & After photo: ${task.proofConfig.target}`;
         if (task.proofConfig.type === "person") proofLabel = `Verified by ${task.proofConfig.verifierName}`;
       }
 
@@ -1258,12 +1357,35 @@
         </div>
       `).join("");
 
+      // Show Before photo thumbnail on open photo tasks if uploaded
+      let openBeforeHtml = "";
+      if (!task.done && task.proofConfig && task.proofConfig.type === "photo" && task.proofConfig.beforeImage) {
+        openBeforeHtml = `
+          <div class="proof-record">
+            <div class="ba-slot">
+              <span>Before photo saved:</span>
+              <img src="${task.proofConfig.beforeImage}" alt="Before photo" />
+            </div>
+          </div>
+        `;
+      }
+
       let completedProofHtml = "";
       if (task.done && task.completedProof) {
         if (task.completedProof.type === "note") {
           completedProofHtml = `<div class="proof-record">Completed note: ${escapeHtml(task.completedProof.text)}</div>`;
         } else if (task.completedProof.type === "photo") {
-          completedProofHtml = `<div class="proof-record">Photo verified${task.completedProof.caption ? ": " + escapeHtml(task.completedProof.caption) : ""}<img src="${task.completedProof.image}" /></div>`;
+          const beforeImg = task.completedProof.beforeImage || (task.proofConfig && task.proofConfig.beforeImage);
+          const afterImg = task.completedProof.afterImage || task.completedProof.image;
+          completedProofHtml = `
+            <div class="proof-record">
+              ${task.completedProof.caption ? `<div>${escapeHtml(task.completedProof.caption)}</div>` : ""}
+              <div class="before-after-grid">
+                ${beforeImg ? `<div class="ba-slot"><span>Before</span><img src="${beforeImg}" alt="Before" /></div>` : ""}
+                ${afterImg ? `<div class="ba-slot"><span>After</span><img src="${afterImg}" alt="After" /></div>` : ""}
+              </div>
+            </div>
+          `;
         } else if (task.completedProof.type === "person") {
           completedProofHtml = `<div class="proof-record">Verified by ${escapeHtml(task.completedProof.verifierName)}</div>`;
         }
@@ -1301,6 +1423,7 @@
             </div>
           ` : ""}
         </div>
+        ${openBeforeHtml}
         ${completedProofHtml}
       `;
       return card;
