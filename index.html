@@ -10,7 +10,7 @@
   <link id="faviconLink" rel="icon" type="image/png" />
   <link id="appleIconLink" rel="apple-touch-icon" />
   <link id="manifestLink" rel="manifest" />
-  <title>Tasks</title>
+  <title>Minimal To-Do</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -653,7 +653,7 @@
     <div class="lists-bar">
       <div id="listTabs" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
       <div class="list-manage">
-        <button class="btn-soft btn-small" onclick="createNewList()">+ New List</button>
+        <button class="btn-soft btn-small" onclick="openNewListModal()">+ New List</button>
         <button id="deleteListBtn" class="btn-ghost btn-small" onclick="deleteCurrentList()">Delete List</button>
       </div>
     </div>
@@ -713,8 +713,21 @@
     <div id="completedList" class="task-list"></div>
 
     <footer>
-      © 2026 Bharath Mohan. All rights reserved.
+      © 2026 Your Name. All rights reserved.
     </footer>
+  </div>
+
+  <div id="newListModal" class="modal-backdrop" onclick="if(event.target === this) closeNewListModal()">
+    <div class="modal">
+      <h2>Create New List</h2>
+      <label class="proof-hint">List name</label>
+      <input id="newListNameInput" type="text" style="width:100%" placeholder="e.g., School, Groceries, Weekend" onkeydown="if(event.key==='Enter') confirmNewList()" />
+      <div id="newListError" class="error-msg"></div>
+      <div class="row" style="justify-content:flex-end; margin-top:6px;">
+        <button class="btn-ghost" onclick="closeNewListModal()">Cancel</button>
+        <button class="btn-primary" onclick="confirmNewList()">Create List</button>
+      </div>
+    </div>
   </div>
 
   <div id="editModal" class="modal-backdrop" onclick="if(event.target === this) closeEditModal()">
@@ -995,10 +1008,10 @@
     let nagIndex = 0;
 
     const neutralNudges = [
-      (t) => `Friendly reminder: "${t.title}" (${getListName(t.listId)}) is marked important and still open whenever you're ready.`,
-      (t) => `Steady progress counts—taking one small step on "${t.title}" will move it closer to done.`,
-      (t) => `"${t.title}" is still on your important list. You've got plenty of time to tackle it calmly.`,
-      (t) => `Checking in on "${t.title}". Even finishing one small piece is a solid win.`
+      function(t) { return 'Friendly reminder: "' + t.title + '" (' + getListName(t.listId) + ') is marked important and still open whenever you\'re ready.'; },
+      function(t) { return 'Steady progress counts—taking one small step on "' + t.title + '" will move it closer to done.'; },
+      function(t) { return '"' + t.title + '" is still on your important list. You\'ve got plenty of time to tackle it calmly.'; },
+      function(t) { return 'Checking in on "' + t.title + '". Even finishing one small piece is a solid win.'; }
     ];
 
     function openHelpModal() {
@@ -1016,19 +1029,19 @@
     }
 
     function mixWithWhite(hex, whiteRatio) {
-      const { r, g, b } = hexToRgb(hex);
-      const mr = Math.round(r * (1 - whiteRatio) + 255 * whiteRatio);
-      const mg = Math.round(g * (1 - whiteRatio) + 255 * whiteRatio);
-      const mb = Math.round(b * (1 - whiteRatio) + 255 * whiteRatio);
-      return `rgb(${mr}, ${mg}, ${mb})`;
+      const rgb = hexToRgb(hex);
+      const mr = Math.round(rgb.r * (1 - whiteRatio) + 255 * whiteRatio);
+      const mg = Math.round(rgb.g * (1 - whiteRatio) + 255 * whiteRatio);
+      const mb = Math.round(rgb.b * (1 - whiteRatio) + 255 * whiteRatio);
+      return "rgb(" + mr + ", " + mg + ", " + mb + ")";
     }
 
     function darkenHex(hex, amount) {
-      const { r, g, b } = hexToRgb(hex);
-      const dr = Math.max(0, Math.round(r * (1 - amount)));
-      const dg = Math.max(0, Math.round(g * (1 - amount)));
-      const db = Math.max(0, Math.round(b * (1 - amount)));
-      return `rgb(${dr}, ${dg}, ${db})`;
+      const rgb = hexToRgb(hex);
+      const dr = Math.max(0, Math.round(rgb.r * (1 - amount)));
+      const dg = Math.max(0, Math.round(rgb.g * (1 - amount)));
+      const db = Math.max(0, Math.round(rgb.b * (1 - amount)));
+      return "rgb(" + dr + ", " + dg + ", " + db + ")";
     }
 
     function applyTheme() {
@@ -1087,37 +1100,37 @@
     }
 
     function initStorage() {
-      return new Promise((resolve) => {
+      return new Promise(function(resolve) {
         if (!window.indexedDB) {
           loadFromLocalStorage();
           return resolve();
         }
         const request = indexedDB.open(DB_NAME, 1);
-        request.onupgradeneeded = (e) => {
+        request.onupgradeneeded = function(e) {
           const database = e.target.result;
           if (!database.objectStoreNames.contains(STORE_NAME)) {
             database.createObjectStore(STORE_NAME);
           }
         };
-        request.onsuccess = (e) => {
+        request.onsuccess = function(e) {
           db = e.target.result;
           const tx = db.transaction(STORE_NAME, "readonly");
           const getReq = tx.objectStore(STORE_NAME).get("main");
-          getReq.onsuccess = () => {
+          getReq.onsuccess = function() {
             if (getReq.result) {
-              state = { ...state, ...getReq.result };
+              state = Object.assign({}, state, getReq.result);
             } else {
               loadFromLocalStorage();
             }
             ensureValidState();
             resolve();
           };
-          getReq.onerror = () => {
+          getReq.onerror = function() {
             loadFromLocalStorage();
             resolve();
           };
         };
-        request.onerror = () => {
+        request.onerror = function() {
           loadFromLocalStorage();
           resolve();
         };
@@ -1128,8 +1141,8 @@
       const savedV2 = localStorage.getItem("seafoam_state_v2");
       if (savedV2) {
         try {
-          state = { ...state, ...JSON.parse(savedV2) };
-        } catch (_) {}
+          state = Object.assign({}, state, JSON.parse(savedV2));
+        } catch (err) {}
       }
     }
 
@@ -1137,13 +1150,13 @@
       if (!Array.isArray(state.lists) || state.lists.length === 0) {
         state.lists = [{ id: "default", name: "General" }];
       }
-      if (!state.lists.some((l) => l.id === state.activeListId)) {
+      if (!state.lists.some(function(l) { return l.id === state.activeListId; })) {
         state.activeListId = state.lists[0].id;
       }
       if (!Array.isArray(state.tasks)) {
         state.tasks = [];
       }
-      state.tasks.forEach((t) => {
+      state.tasks.forEach(function(t) {
         if (!t.listId) t.listId = state.lists[0].id;
       });
     }
@@ -1153,15 +1166,15 @@
       statusEl.textContent = "Saving...";
       try {
         localStorage.setItem("seafoam_state_v2", JSON.stringify(state));
-      } catch (_) {}
+      } catch (err) {}
 
       if (db) {
         const tx = db.transaction(STORE_NAME, "readwrite");
         tx.objectStore(STORE_NAME).put(state, "main");
-        tx.oncomplete = () => {
+        tx.oncomplete = function() {
           statusEl.textContent = "Saved reliably on device";
         };
-        tx.onerror = () => {
+        tx.onerror = function() {
           statusEl.textContent = "Saved locally";
         };
       } else {
@@ -1171,7 +1184,8 @@
     }
 
     function getListName(listId) {
-      return state.lists.find((l) => l.id === listId)?.name || "General";
+      const found = state.lists.find(function(l) { return l.id === listId; });
+      return found ? found.name : "General";
     }
 
     function switchList(listId) {
@@ -1179,21 +1193,38 @@
       save();
     }
 
-    function createNewList() {
-      const name = prompt("Name for the new list:");
-      if (!name || !name.trim()) return;
-      const newList = { id: "list_" + Date.now(), name: name.trim() };
+    function openNewListModal() {
+      const inputEl = document.getElementById("newListNameInput");
+      document.getElementById("newListError").textContent = "";
+      inputEl.value = "";
+      document.getElementById("newListModal").classList.add("open");
+      setTimeout(function() { inputEl.focus(); }, 30);
+    }
+
+    function closeNewListModal() {
+      document.getElementById("newListModal").classList.remove("open");
+    }
+
+    function confirmNewList() {
+      const inputEl = document.getElementById("newListNameInput");
+      const name = inputEl.value.trim();
+      if (!name) {
+        document.getElementById("newListError").textContent = "Please enter a name for your list.";
+        return;
+      }
+      const newList = { id: "list_" + Date.now(), name: name };
       state.lists.push(newList);
       state.activeListId = newList.id;
+      closeNewListModal();
       save();
     }
 
     function deleteCurrentList() {
       if (state.lists.length <= 1) return;
-      const current = state.lists.find((l) => l.id === state.activeListId);
-      if (!confirm(`Delete the "${current.name}" list and its tasks?`)) return;
-      state.tasks = state.tasks.filter((t) => t.listId !== state.activeListId);
-      state.lists = state.lists.filter((l) => l.id !== state.activeListId);
+      const current = state.lists.find(function(l) { return l.id === state.activeListId; });
+      if (!confirm('Delete the "' + current.name + '" list and its tasks?')) return;
+      state.tasks = state.tasks.filter(function(t) { return t.listId !== state.activeListId; });
+      state.lists = state.lists.filter(function(l) { return l.id !== state.activeListId; });
       state.activeListId = state.lists[0].id;
       save();
     }
@@ -1217,7 +1248,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `todo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = "todo-backup-" + new Date().toISOString().slice(0, 10) + ".json";
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -1226,17 +1257,17 @@
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = function(e) {
         try {
           const imported = JSON.parse(e.target.result);
           if (imported && Array.isArray(imported.tasks) && Array.isArray(imported.lists)) {
-            state = { ...state, ...imported };
+            state = Object.assign({}, state, imported);
             ensureValidState();
             save();
           } else {
             alert("That file doesn't look like a valid To-Do backup.");
           }
-        } catch (_) {
+        } catch (err) {
           alert("Could not read that backup file.");
         }
         event.target.value = "";
@@ -1247,9 +1278,9 @@
     function fileToSmallDataUrl(file, callback) {
       if (!file) return callback(null);
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = function(e) {
         const img = new Image();
-        img.onload = () => {
+        img.onload = function() {
           const canvas = document.createElement("canvas");
           const maxW = 480;
           const scale = Math.min(1, maxW / img.width);
@@ -1258,7 +1289,7 @@
           canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
           callback(canvas.toDataURL("image/jpeg", 0.78));
         };
-        img.onerror = () => callback(e.target.result);
+        img.onerror = function() { callback(e.target.result); };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
@@ -1275,7 +1306,7 @@
         return;
       }
       nameEl.textContent = file.name;
-      fileToSmallDataUrl(file, (dataUrl) => {
+      fileToSmallDataUrl(file, function(dataUrl) {
         pendingBeforeDataUrl = dataUrl;
         previewEl.src = dataUrl;
         previewEl.classList.add("visible");
@@ -1293,7 +1324,7 @@
         return;
       }
       nameEl.textContent = file.name;
-      fileToSmallDataUrl(file, (dataUrl) => {
+      fileToSmallDataUrl(file, function(dataUrl) {
         pendingAfterDataUrl = dataUrl;
         previewEl.src = dataUrl;
         previewEl.style.display = "block";
@@ -1343,7 +1374,7 @@
           proofConfig = {
             type: "person",
             verifierName: document.getElementById("verifierNameInput").value.trim() || "Verifier",
-            pin
+            pin: pin
           };
         }
       }
@@ -1351,12 +1382,12 @@
       state.tasks.unshift({
         id: Date.now().toString(),
         listId: state.activeListId,
-        title,
-        due,
-        pinned,
+        title: title,
+        due: due,
+        pinned: pinned,
         done: false,
         subtasks: [],
-        proofConfig,
+        proofConfig: proofConfig,
         completedProof: null
       });
 
@@ -1378,7 +1409,7 @@
     }
 
     function openEditModal(taskId) {
-      const task = state.tasks.find((t) => t.id === taskId);
+      const task = state.tasks.find(function(t) { return t.id === taskId; });
       if (!task) return;
 
       activeEditId = task.id;
@@ -1403,7 +1434,7 @@
       toggleEditProofSetup();
       updateEditProofFields();
 
-      editSubtasksDraft = task.subtasks.map((s) => ({ ...s }));
+      editSubtasksDraft = task.subtasks.map(function(s) { return Object.assign({}, s); });
       renderEditSubtasks();
 
       document.getElementById("editModal").classList.add("open");
@@ -1445,7 +1476,7 @@
     function previewEditBeforeFile(event) {
       const file = event.target.files[0];
       if (!file) return;
-      fileToSmallDataUrl(file, (dataUrl) => {
+      fileToSmallDataUrl(file, function(dataUrl) {
         editBeforeDataUrl = dataUrl;
         updateEditBeforePreviewUI();
       });
@@ -1468,14 +1499,14 @@
       }
 
       section.style.display = "flex";
-      editSubtasksDraft.forEach((sub, idx) => {
+      editSubtasksDraft.forEach(function(sub, idx) {
         const row = document.createElement("div");
         row.className = "edit-subtask-item";
 
         const input = document.createElement("input");
         input.type = "text";
         input.value = sub.text;
-        input.oninput = (e) => {
+        input.oninput = function(e) {
           editSubtasksDraft[idx].text = e.target.value;
         };
 
@@ -1483,7 +1514,7 @@
         delBtn.type = "button";
         delBtn.className = "btn-ghost btn-small";
         delBtn.textContent = "Remove";
-        delBtn.onclick = () => {
+        delBtn.onclick = function() {
           editSubtasksDraft.splice(idx, 1);
           renderEditSubtasks();
         };
@@ -1495,7 +1526,7 @@
     }
 
     function saveTaskEdit() {
-      const task = state.tasks.find((t) => t.id === activeEditId);
+      const task = state.tasks.find(function(t) { return t.id === activeEditId; });
       if (!task) return;
 
       const errEl = document.getElementById("editError");
@@ -1530,7 +1561,7 @@
           newProofConfig = {
             type: "person",
             verifierName: document.getElementById("editVerifierName").value.trim() || "Verifier",
-            pin
+            pin: pin
           };
         }
       }
@@ -1540,19 +1571,19 @@
       task.pinned = newPinned;
       task.proofConfig = newProofConfig;
       task.subtasks = editSubtasksDraft
-        .map((s) => ({ ...s, text: s.text.trim() }))
-        .filter((s) => s.text.length > 0);
+        .map(function(s) { return Object.assign({}, s, { text: s.text.trim() }); })
+        .filter(function(s) { return s.text.length > 0; });
 
       closeEditModal();
       save();
     }
 
     function moveTask(taskId, direction) {
-      const target = state.tasks.find((t) => t.id === taskId);
+      const target = state.tasks.find(function(t) { return t.id === taskId; });
       if (!target || target.done) return;
 
       const siblingIndices = [];
-      state.tasks.forEach((t, idx) => {
+      state.tasks.forEach(function(t, idx) {
         if (t.listId === target.listId && !t.done && t.pinned === target.pinned) {
           siblingIndices.push(idx);
         }
@@ -1573,16 +1604,17 @@
     function addSubtask(taskId, inputEl) {
       const text = inputEl.value.trim();
       if (!text) return;
-      const task = state.tasks.find((t) => t.id === taskId);
+      const task = state.tasks.find(function(t) { return t.id === taskId; });
       if (!task) return;
-      task.subtasks.push({ id: Date.now().toString(), text, done: false });
+      task.subtasks.push({ id: Date.now().toString(), text: text, done: false });
       inputEl.value = "";
       save();
     }
 
     function toggleSubtask(taskId, subId) {
-      const task = state.tasks.find((t) => t.id === taskId);
-      const sub = task?.subtasks.find((s) => s.id === subId);
+      const task = state.tasks.find(function(t) { return t.id === taskId; });
+      if (!task) return;
+      const sub = task.subtasks.find(function(s) { return s.id === subId; });
       if (sub) {
         sub.done = !sub.done;
         save();
@@ -1590,19 +1622,19 @@
     }
 
     function togglePin(taskId) {
-      const task = state.tasks.find((t) => t.id === taskId);
+      const task = state.tasks.find(function(t) { return t.id === taskId; });
       if (!task) return;
       task.pinned = !task.pinned;
       save();
     }
 
     function deleteTask(taskId) {
-      state.tasks = state.tasks.filter((t) => t.id !== taskId);
+      state.tasks = state.tasks.filter(function(t) { return t.id !== taskId; });
       save();
     }
 
     function handleCheckClick(taskId) {
-      const task = state.tasks.find((t) => t.id === taskId);
+      const task = state.tasks.find(function(t) { return t.id === taskId; });
       if (!task) return;
 
       if (task.done) {
@@ -1628,77 +1660,69 @@
       const bodyEl = document.getElementById("modalBody");
       document.getElementById("modalError").textContent = "";
 
-      titleEl.textContent = `Verify: ${task.title}`;
+      titleEl.textContent = "Verify: " + task.title;
       bodyEl.innerHTML = "";
 
       const cfg = task.proofConfig;
       if (cfg.type === "note") {
         descEl.textContent = cfg.prompt;
-        bodyEl.innerHTML = `<textarea id="verifyNoteInput" rows="3" placeholder="Type what you completed..."></textarea>`;
+        bodyEl.innerHTML = '<textarea id="verifyNoteInput" rows="3" placeholder="Type what you completed..."></textarea>';
       } else if (cfg.type === "photo") {
-        descEl.textContent = `After photo goal: ${cfg.target}`;
+        descEl.textContent = "After photo goal: " + cfg.target;
         const beforeCol = cfg.beforeImage
-          ? `<div class="modal-compare-box">
-               <span class="proof-hint">Before:</span>
-               <img src="${cfg.beforeImage}" alt="Before photo" />
-             </div>`
-          : "";
-        bodyEl.innerHTML = `
-          <div class="modal-compare">
-            ${beforeCol}
-            <div class="modal-compare-box">
-              <span class="proof-hint">After:</span>
-              <img id="afterModalPreview" style="display:none;" alt="After preview" />
-              <button type="button" class="btn-soft btn-small" onclick="document.getElementById('verifyPhotoInput').click()">Choose After Photo</button>
-              <span id="afterFileName" class="proof-hint">No photo selected</span>
-              <input id="verifyPhotoInput" type="file" accept="image/*" style="display:none" onchange="previewAfterFile(event)" />
-            </div>
-          </div>
-          <input id="verifyPhotoCaption" type="text" placeholder="Optional note about what changed..." />
-        `;
-      } else if (cfg.type === "person") {
-        descEl.textContent = `Ask ${cfg.verifierName} to enter their 4-digit verification PIN.`;
-        bodyEl.innerHTML = `<input id="verifyPinEntry" type="password" maxlength="4" placeholder="Enter 4-digit PIN" />`;
-      }
-
-      modal.classList.add("open");
-    }
-
-    function closeModal() {
-      activeVerifyId = null;
-      pendingAfterDataUrl = null;
-      document.getElementById("verifyModal").classList.remove("open");
-    }
-
-    function submitVerification() {
-      const task = state.tasks.find((t) => t.id === activeVerifyId);
-      if (!task) return;
-      const errEl = document.getElementById("modalError");
-      const cfg = task.proofConfig;
-
-      if (cfg.type === "note") {
-        const val = document.getElementById("verifyNoteInput").value.trim();
-        if (val.length < 3) {
-          errEl.textContent = "Please write a brief note of what you did first.";
-          return;
-        }
-        task.completedProof = { type: "note", text: val };
-        task.done = true;
-        closeModal();
-        save();
-      } else if (cfg.type === "photo") {
-        if (!pendingAfterDataUrl) {
-          errEl.textContent = "Please select or take an After photo first.";
-          return;
-        }
-        const caption = document
+          ? '<div class="modal-compare-box"><span class="proof-hint">Before:</span><img src="' + cfg.beforeImage + '"
 Use code with caution.
-.getElementById("verifyPhotoCaption").value.trim();
+alt="Before photo" />'
+: "";
+bodyEl.innerHTML =
+'' +
+beforeCol +
+'' +
+'After:' +
+'' +
+'Choose After Photo' +
+'No photo selected' +
+'' +
+'' +
+'' +
+'';
+} else if (cfg.type === "person") {
+descEl.textContent = "Ask " + cfg.verifierName + " to enter their 4-digit verification PIN.";
+bodyEl.innerHTML = '';
+}
+modal.classList.add("open");
+}
+function closeModal() {
+activeVerifyId = null;
+pendingAfterDataUrl = null;
+document.getElementById("verifyModal").classList.remove("open");
+}
+function submitVerification() {
+const task = state.tasks.find(function(t) { return t.id === activeVerifyId; });
+if (!task) return;
+const errEl = document.getElementById("modalError");
+const cfg = task.proofConfig;
+if (cfg.type === "note") {
+const val = document.getElementById("verifyNoteInput").value.trim();
+if (val.length < 3) {
+errEl.textContent = "Please write a brief note of what you did first.";
+return;
+}
+task.completedProof = { type: "note", text: val };
+task.done = true;
+closeModal();
+save();
+} else if (cfg.type === "photo") {
+if (!pendingAfterDataUrl) {
+errEl.textContent = "Please select or take an After photo first.";
+return;
+}
+const caption = document.getElementById("verifyPhotoCaption").value.trim();
 task.completedProof = {
 type: "photo",
 beforeImage: cfg.beforeImage || null,
 afterImage: pendingAfterDataUrl,
-caption
+caption: caption
 };
 task.done = true;
 closeModal();
@@ -1721,7 +1745,7 @@ if (!state.remindersEnabled) {
 banner.classList.add("hidden");
 return;
 }
-const openImportant = state.tasks.filter((t) => t.pinned && !t.done);
+const openImportant = state.tasks.filter(function(t) { return t.pinned && !t.done; });
 if (openImportant.length === 0) {
 banner.classList.add("hidden");
 return;
@@ -1735,9 +1759,9 @@ function rotateNag() {
 nagIndex++;
 updateNagBanner();
 }
-setInterval(() => {
+setInterval(function() {
 if (!state.remindersEnabled) return;
-const openImportant = state.tasks.filter((t) => t.pinned && !t.done);
+const openImportant = state.tasks.filter(function(t) { return t.pinned && !t.done; });
 if (openImportant.length > 0) {
 rotateNag();
 if ("Notification" in window && Notification.permission === "granted") {
@@ -1747,71 +1771,101 @@ body: document.getElementById("nagText").textContent
 }
 }
 }, 1000 * 60 * 30);
+function escapeHtml(str) {
+return str.replace(/[&<>"']/g, function(m) {
+return { "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m];
+});
+}
 function renderTaskCard(task, indexInGroup, totalInGroup) {
 const card = document.createElement("div");
-card.className = task-card \({task.pinned && !task.done ? "pinned" : ""} \){task.done ? "done" : ""};
+card.className = "task-card" + (task.pinned && !task.done ? " pinned" : "") + (task.done ? " done" : "");
 let proofLabel = "";
 if (task.pinned && task.proofConfig && !task.done) {
 if (task.proofConfig.type === "note") proofLabel = "Requires written note";
-if (task.proofConfig.type === "photo") proofLabel = Before & After photo: \${task.proofConfig.target};
-if (task.proofConfig.type === "person") proofLabel = Verified by \${task.proofConfig.verifierName};
+if (task.proofConfig.type === "photo") proofLabel = "Before & After photo: " + task.proofConfig.target;
+if (task.proofConfig.type === "person") proofLabel = "Verified by " + task.proofConfig.verifierName;
 }
-const subtasksHtml = task.subtasks.map((s) => `
-${escapeHtml(s.text)}
-`).join("");
+const subtasksHtml = task.subtasks.map(function(s) {
+return '' +
+'<input type="checkbox" ' + (s.done ? "checked" : "") + ' onchange="toggleSubtask('' + task.id + '', '' + s.id + '')" />' +
+'<span class="' + (s.done ? "sub-done" : "") + '">' + escapeHtml(s.text) + '' +
+'';
+}).join("");
 let openBeforeHtml = "";
 if (!task.done && task.proofConfig && task.proofConfig.type === "photo" && task.proofConfig.beforeImage) {
-openBeforeHtml = `
-Before photo saved:
-`;
+openBeforeHtml =
+'' +
+'' +
+'Before photo saved:' +
+'' +
+'' +
+'';
 }
 let completedProofHtml = "";
 if (task.done && task.completedProof) {
 if (task.completedProof.type === "note") {
-completedProofHtml = <div class="proof-record">Completed note: \${escapeHtml(task.completedProof.text)}</div>;
+completedProofHtml = 'Completed note: ' + escapeHtml(task.completedProof.text) + '';
 } else if (task.completedProof.type === "photo") {
 const beforeImg = task.completedProof.beforeImage || (task.proofConfig && task.proofConfig.beforeImage);
 const afterImg = task.completedProof.afterImage || task.completedProof.image;
-completedProofHtml = `
-${task.completedProof.caption ? <div>${escapeHtml(task.completedProof.caption)}</div> : ""}
-${beforeImg ? <div class="ba-slot"><span>Before</span><img src="${beforeImg}" alt="Before" /></div> : ""}
-${afterImg ? <div class="ba-slot"><span>After</span><img src="${afterImg}" alt="After" /></div> : ""}
-`;} else if (task.completedProof.type === "person") {
-completedProofHtml = <div class="proof-record">Verified by \${escapeHtml(task.completedProof.verifierName)}</div>;
+completedProofHtml =
+'' +
+(task.completedProof.caption ? '' + escapeHtml(task.completedProof.caption) + '' : '') +
+'' +
+(beforeImg ? 'Before' : '') +
+(afterImg ? 'After' : '') +
+'' +
+'';
+} else if (task.completedProof.type === "person") {
+completedProofHtml = 'Verified by ' + escapeHtml(task.completedProof.verifierName) + '';
 }
 }
-const reorderControls = !task.done ? `
-↑
-↓
-` : "";
-card.innerHTML = `
-${task.done ? "✓" : ""}
-${escapeHtml(task.title)}
-${task.due ? <span>Due ${task.due}</span> : ""}
-${proofLabel ? <span>${escapeHtml(proofLabel)}</span> : ""}
-\(reorderControls\){!task.done ? <button class="btn-ghost btn-small" onclick="openEditModal('${task.id}')">Edit</button> : ""}
-${!task.done ? <button class="btn-ghost btn-small" onclick="togglePin('${task.id}')">${task.pinned ? "Unpin" : "Important"}</button> : ""}
-Delete
-\(subtasksHtml\){!task.done ? `
-• Step
-` : ""}
-openBeforeHtmlo p e n cap B e f o r e cap H t m l
-𝑜𝑝𝑒𝑛𝐵𝑒𝑓𝑜𝑟𝑒𝐻𝑡𝑚𝑙
-{completedProofHtml}`;
+const reorderControls = !task.done
+? '<button class="btn-ghost btn-icon" title="Move up" ' + (indexInGroup === 0 ? "disabled" : "") + ' onclick="moveTask('' + task.id + '', -1)">↑' +
+'<button class="btn-ghost btn-icon" title="Move down" ' + (indexInGroup === totalInGroup - 1 ? "disabled" : "") + ' onclick="moveTask('' + task.id + '', 1)">↓'
+: "";
+const addSubtaskHtml = !task.done
+? '' +
+'' +
+'+ Step' +
+''
+: "";
+card.innerHTML =
+'' +
+'<button class="check-circle ' + (task.done ? "checked" : "") + '" onclick="handleCheckClick('' + task.id + '')">' +
+(task.done ? "✓" : "") +
+'' +
+'' +
+'' + escapeHtml(task.title) + '' +
+'' +
+(task.due ? 'Due ' + task.due + '' : '') +
+(proofLabel ? '' + escapeHtml(proofLabel) + '' : '') +
+'' +
+'' +
+'' +
+reorderControls +
+(!task.done ? 'Edit' : '') +
+(!task.done ? '' + (task.pinned ? "Unpin" : "Important") + '' : '') +
+'Delete' +
+'' +
+'' +
+'' +
+subtasksHtml +
+addSubtaskHtml +
+'' +
+openBeforeHtml +
+completedProofHtml;
 return card;
-}
-function escapeHtml(str) {
-return str.replace(/[&<>"']/g, (m) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m]));
 }
 function render() {
 applyTheme();
 const tabsEl = document.getElementById("listTabs");
 tabsEl.innerHTML = "";
-state.lists.forEach((list) => {
+state.lists.forEach(function(list) {
 const btn = document.createElement("button");
-btn.className = list-tab ${list.id === state.activeListId ? "active" : ""};
+btn.className = "list-tab" + (list.id === state.activeListId ? " active" : "");
 btn.textContent = list.name;
-btn.onclick = () => switchList(list.id);
+btn.onclick = function() { switchList(list.id); };
 tabsEl.appendChild(btn);
 });
 document.getElementById("deleteListBtn").disabled = state.lists.length <= 1;
@@ -1822,16 +1876,15 @@ const completedEl = document.getElementById("completedList");
 pinnedEl.innerHTML = "";
 regularEl.innerHTML = "";
 completedEl.innerHTML = "";
-const listTasks = state.tasks.filter((t) => t.listId === state.activeListId);
-const pinned = listTasks.filter((t) => t.pinned && !t.done);
-const regular = listTasks.filter((t) => !t.pinned && !t.done);
-const completed = listTasks.filter((t) => t.done);
-if (pinned.length === 0) pinnedEl.innerHTML = <div class="empty-state">No important tasks in this list.</div>;
-else pinned.forEach((t, i) => pinnedEl.appendChild(renderTaskCard(t, i, pinned.length)));
-if (regular.length === 0) regularEl.innerHTML = <div class="empty-state">No other open tasks in this list.</div>;
-else regular.forEach((t, i) => regularEl.appendChild(renderTaskCard(t, i, regular.length)));
-if (completed.length === 0) completedEl.innerHTML = <div class="empty-state">Nothing completed yet.</div>;
-else completed.forEach((t, i) => completedEl.appendChild(renderTaskCard(t, i, completed.length)));
+const listTasks = state.tasks.filter(function(t) { return t.listId === state.activeListId; });
+const pinned = listTasks.filter(function(t) { return t.pinned && !t.done; });
+const regular = listTasks.filter(function(t) { return !t.pinned && !t.done; });
+const completed = listTasks.filter(function(t) { return t.done; });
+if (pinned.length === 0) pinnedEl.innerHTML = 'No important tasks in this list.';
+else pinned.forEach(function(t, i) { pinnedEl.appendChild(renderTaskCard(t, i, pinned.length)); });
+if (regular.length === 0) regularEl.innerHTML = 'No other open tasks in this list.';
+else regular.forEach(function(t, i) { regularEl.appendChild(renderTaskCard(t, i, regular.length)); });
+if (completed.length === 0) completedEl.innerHTML = 'Nothing completed yet.';
+else completed.forEach(function(t, i) { completedEl.appendChild(renderTaskCard(t, i, completed.length)); });
 updateNagBanner();
 }
-initStorage().then(render);  
