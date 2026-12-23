@@ -39,7 +39,6 @@
       margin: 0 auto;
     }
 
-    /* Calm Neutral Reminder Banner */
     .nag-banner {
       background: var(--accent-soft);
       border: 1px solid var(--border);
@@ -127,7 +126,6 @@
       border-radius: 50%;
     }
 
-    /* Elegant 2D Buttons */
     button {
       border: 1px solid transparent;
       border-radius: 999px;
@@ -179,7 +177,6 @@
       line-height: 1;
     }
 
-    /* Multiple Lists Bar */
     .lists-bar {
       display: flex;
       align-items: center;
@@ -210,7 +207,6 @@
       gap: 6px;
     }
 
-    /* New Task Card */
     .creator {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -312,7 +308,6 @@
       display: block;
     }
 
-    /* Sections */
     .section-title {
       font-size: 0.82rem;
       text-transform: uppercase;
@@ -403,7 +398,6 @@
       justify-content: flex-end;
     }
 
-    /* Subtasks */
     .subtasks {
       margin-top: 12px;
       padding-left: 34px;
@@ -443,7 +437,6 @@
       flex: 1;
     }
 
-    /* Before & After Photo Display */
     .proof-record {
       margin-top: 10px;
       margin-left: 34px;
@@ -478,7 +471,6 @@
       border: 1px solid var(--border);
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -501,9 +493,49 @@
       padding: 22px;
       width: 100%;
       max-width: 440px;
+      max-height: 85vh;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 12px;
+    }
+
+    .help-modal {
+      max-width: 520px;
+    }
+
+    .help-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .help-section h3 {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .help-list {
+      padding-left: 18px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .help-sublist {
+      padding-left: 18px;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
 
     .modal h2 {
@@ -552,7 +584,6 @@
 </head>
 <body>
   <div class="container">
-    <!-- Neutral Encouraging Reminder Banner -->
     <div id="nagBanner" class="nag-banner hidden">
       <div class="nag-dot"></div>
       <div id="nagText" class="nag-text"></div>
@@ -565,6 +596,7 @@
         <div id="saveStatus" class="save-status">Saved locally</div>
       </div>
       <div class="header-controls">
+        <button class="btn-soft btn-small" onclick="openHelpModal()">How to Use</button>
         <div class="theme-picker-wrap">
           <select id="themeSelect" class="theme-select" title="Color scheme" onchange="changeTheme(this.value)">
             <option value="seafoam">Seafoam</option>
@@ -584,7 +616,6 @@
       </div>
     </header>
 
-    <!-- Multiple Lists Navigation -->
     <div class="lists-bar">
       <div id="listTabs" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
       <div class="list-manage">
@@ -593,7 +624,6 @@
       </div>
     </div>
 
-    <!-- Task Creator -->
     <div class="creator">
       <div class="row">
         <input id="taskTitle" class="task-input" type="text" placeholder="Add a task to this list..." onkeydown="if(event.key==='Enter') addTask()" />
@@ -649,7 +679,6 @@
     <div id="completedList" class="task-list"></div>
   </div>
 
-  <!-- Completion Verification Modal -->
   <div id="verifyModal" class="modal-backdrop">
     <div class="modal">
       <h2 id="modalTitle">Confirm Completion</h2>
@@ -659,6 +688,52 @@
       <div class="row" style="justify-content:flex-end; margin-top:6px;">
         <button class="btn-ghost" onclick="closeModal()">Cancel</button>
         <button class="btn-primary" onclick="submitVerification()">Complete Task</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="helpModal" class="modal-backdrop" onclick="if(event.target === this) closeHelpModal()">
+    <div class="modal help-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>How to Use</h2>
+        <button class="btn-ghost btn-small" onclick="closeHelpModal()">Close</button>
+      </div>
+
+      <div class="help-section">
+        <h3>1. Getting Started (Tasks, Due Dates & Subtasks)</h3>
+        <ul class="help-list">
+          <li><strong>Adding a task:</strong> Type your task in the top bar, pick a due date if you need one, and click <strong>Add</strong>.</li>
+          <li><strong>Subtasks:</strong> Use the small box inside any task card to add steps so you can check off parts of a bigger task one by one.</li>
+          <li><strong>Reordering:</strong> Use the <strong>↑</strong> and <strong>↓</strong> arrows on a task to move it up or down.</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h3>2. Important Tasks & Proof of Completion</h3>
+        <ul class="help-list">
+          <li><strong>Pinning:</strong> Check <strong>Mark as important & pin to top</strong> when creating a task (or click <strong>Important</strong> on an existing task) to keep it at the top.</li>
+          <li>
+            <strong>Proof options (optional):</strong> Leave it on <strong>No proof required</strong> for a normal check-off, or pick one of the three verification modes before saving:
+            <ul class="help-sublist">
+              <li><strong>Written note:</strong> Type what you did before checking the task off.</li>
+              <li><strong>Before & After photo:</strong> Add a "Before" photo when creating the task, then add an "After" photo when you finish so you can compare them.</li>
+              <li><strong>Person PIN:</strong> Set someone's name and a 4-digit PIN so they can verify you finished it.</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h3>3. Reminders, Lists, Themes & Saving</h3>
+        <ul class="help-list">
+          <li><strong>Neutral reminders:</strong> Open important tasks show a calm reminder bar at the top—click <strong>Reminders: On/Off</strong> in the header anytime to turn them off.</li>
+          <li><strong>Multiple lists & colors:</strong> Use <strong>+ New List</strong> to make separate lists, and use the color menu at the top to switch themes or pick a custom color.</li>
+          <li><strong>Saving & moving devices:</strong> Everything saves automatically on your device, and you can use <strong>Export</strong> and <strong>Import</strong> to back up your tasks or move them to another device.</li>
+        </ul>
+      </div>
+
+      <div class="row" style="justify-content:flex-end; margin-top:4px;">
+        <button class="btn-primary" onclick="closeHelpModal()">Got it</button>
       </div>
     </div>
   </div>
@@ -763,6 +838,14 @@
       (t) => `"${t.title}" is still on your important list. You've got plenty of time to tackle it calmly.`,
       (t) => `Checking in on "${t.title}". Even finishing one small piece is a solid win.`
     ];
+
+    function openHelpModal() {
+      document.getElementById("helpModal").classList.add("open");
+    }
+
+    function closeHelpModal() {
+      document.getElementById("helpModal").classList.remove("open");
+    }
 
     function hexToRgb(hex) {
       const clean = hex.replace("#", "");
@@ -925,7 +1008,6 @@
       return state.lists.find((l) => l.id === listId)?.name || "General";
     }
 
-    /* Multiple Lists Management */
     function switchList(listId) {
       state.activeListId = listId;
       save();
@@ -950,7 +1032,6 @@
       save();
     }
 
-    /* Reminders Toggle */
     function toggleReminders() {
       state.remindersEnabled = !state.remindersEnabled;
       if (state.remindersEnabled && "Notification" in window && Notification.permission === "default") {
@@ -965,7 +1046,6 @@
       btn.className = state.remindersEnabled ? "btn-soft btn-small" : "btn-ghost btn-small";
     }
 
-    /* Backup Export / Import */
     function exportBackup() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -998,7 +1078,6 @@
       reader.readAsText(file);
     }
 
-    /* Image Compression & Instant Previews */
     function fileToSmallDataUrl(file, callback) {
       if (!file) return callback(null);
       const reader = new FileReader();
@@ -1055,7 +1134,6 @@
       });
     }
 
-    /* Task Creation */
     function toggleProofSetup() {
       const checked = document.getElementById("pinCheckbox").checked;
       document.getElementById("proofSetup").classList.toggle("active", checked);
@@ -1133,7 +1211,6 @@
       save();
     }
 
-    /* Reordering Within Section */
     function moveTask(taskId, direction) {
       const target = state.tasks.find((t) => t.id === taskId);
       if (!target || target.done) return;
@@ -1157,7 +1234,6 @@
       save();
     }
 
-    /* Subtasks, Pinning & Deletion */
     function addSubtask(taskId, inputEl) {
       const text = inputEl.value.trim();
       if (!text) return;
@@ -1189,7 +1265,6 @@
       save();
     }
 
-    /* Completion & Optional Verification */
     function handleCheckClick(taskId) {
       const task = state.tasks.find((t) => t.id === taskId);
       if (!task) return;
@@ -1303,7 +1378,6 @@
       }
     }
 
-    /* Reminders */
     function updateNagBanner() {
       const banner = document.getElementById("nagBanner");
       if (!state.remindersEnabled) {
@@ -1357,7 +1431,6 @@
         </div>
       `).join("");
 
-      // Show Before photo thumbnail on open photo tasks if uploaded
       let openBeforeHtml = "";
       if (!task.done && task.proofConfig && task.proofConfig.type === "photo" && task.proofConfig.beforeImage) {
         openBeforeHtml = `
