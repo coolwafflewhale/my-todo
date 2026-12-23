@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tasks</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f4faf8;
+      --accent-soft: #e3f2ee;
+      --accent: #68a697;
+      --accent-hover: #569284;
+      --border: #d5e7e2;
+      --text: #1f2933;
+      --muted: #616e7c;
+      --card-bg: #ffffff;
+      --input-bg: #ffffff;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 26px 16px 80px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* Calm Neutral Reminder Banner */
+    .nag-banner {
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.93rem;
+    }
+
+    .nag-banner.hidden {
+      display: none;
+    }
+
+    .nag-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .nag-text {
+      flex: 1;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .theme-picker-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-select {
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .custom-color-input {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: none;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .custom-color-input::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .custom-color-input::-webkit-color-swatch {
+      border: none;
+      border-radius: 50%;
+    }
+
+    /* Elegant 2D Buttons */
+    button {
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: var(--card-bg);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface);
+    }
+
+    .btn-soft {
+      background: var(--accent-soft);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-small {
+      padding: 6px 13px;
+      font-size: 0.82rem;
+    }
+
+    .btn-icon {
+      padding: 5px 9px;
+      font-size: 0.82rem;
+      line-height: 1;
+    }
+
+    /* Multiple Lists Bar */
+    .lists-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-tab {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 15px;
+      font-size: 0.88rem;
+    }
+
+    .list-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .list-manage {
+      margin-left: auto;
+      display: flex;
+      gap: 6px;
+    }
+
+    /* New Task Card */
+    .creator {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 26px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="password"],
+    select:not(.theme-select),
+    textarea {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.93rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .task-input {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .options-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .pin-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .pin-toggle input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+    }
+
+    .proof-setup {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .proof-setup.active {
+      display: flex;
+    }
+
+    .proof-hint {
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    /* Sections */
+    .section-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 22px 0 10px;
+      font-weight: 600;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .task-card.pinned {
+      background: var(--surface);
+      border-color: var(--accent);
+    }
+
+    .task-card.done {
+      opacity: 0.62;
+    }
+
+    .task-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .check-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: var(--card-bg);
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .check-circle.checked {
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.78rem;
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-size: 1rem;
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    .task-card.done .task-title {
+      text-decoration: line-through;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* Subtasks */
+    .subtasks {
+      margin-top: 12px;
+      padding-left: 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .subtask-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .subtask-row input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .subtask-row span.sub-done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .add-subtask-form {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .add-subtask-form input {
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      flex: 1;
+    }
+
+    .proof-record {
+      margin-top: 10px;
+      margin-left: 34px;
+      padding: 8px 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .proof-record img {
+      max-width: 140px;
+      border-radius: 8px;
+      margin-top: 6px;
+      display: block;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      width: 100%;
+      max-width: 430px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal h2 {
+      font-size: 1.12rem;
+      font-weight: 600;
+    }
+
+    .ref-preview {
+      max-width: 100%;
+      max-height: 140px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .error-msg {
+      font-size: 0.84rem;
+      color: #c24141;
+    }
+
+    .empty-state {
+      font-size: 0.9rem;
+      color: var(--muted);
+      padding: 10px 4px;
+    }
+
+    .save-status {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Neutral Encouraging Reminder Banner -->
+    <div id="nagBanner" class="nag-banner hidden">
+      <div class="nag-dot"></div>
+      <div id="nagText" class="nag-text"></div>
+      <button class="btn-ghost btn-small" onclick="rotateNag()">Next nudge</button>
+    </div>
+
+    <header>
+      <div>
+        <h1>Tasks</h1>
+        <div id="saveStatus" class="save-status">Saved locally</div>
+      </div>
+      <div class="header-controls">
+        <div class="theme-picker-wrap">
+          <select id="themeSelect" class="theme-select" title="Color scheme" onchange="changeTheme(this.value)">
+            <option value="seafoam">Seafoam</option>
+            <option value="sky">Soft Sky</option>
+            <option value="sage">Sage</option>
+            <option value="lavender">Lavender</option>
+            <option value="sand">Warm Sand</option>
+            <option value="dark">Soft Dark</option>
+            <option value="custom">Custom...</option>
+          </select>
+          <input id="customColorInput" class="custom-color-input" type="color" value="#68a697" style="display:none;" title="Pick accent color" oninput="changeCustomColor(this.value)" />
+        </div>
+        <button class="btn-ghost btn-small" id="notifyBtn" onclick="toggleReminders()">Reminders: On</button>
+        <button class="btn-ghost btn-small" onclick="exportBackup()">Export</button>
+        <button class="btn-ghost btn-small" onclick="document.getElementById('importFile').click()">Import</button>
+        <input id="importFile" type="file" accept=".json" style="display:none" onchange="importBackup(event)" />
+      </div>
+    </header>
+
+    <!-- Multiple Lists Navigation -->
+    <div class="lists-bar">
+      <div id="listTabs" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+      <div class="list-manage">
+        <button class="btn-soft btn-small" onclick="createNewList()">+ New List</button>
+        <button id="deleteListBtn" class="btn-ghost btn-small" onclick="deleteCurrentList()">Delete List</button>
+      </div>
+    </div>
+
+    <!-- Task Creator -->
+    <div class="creator">
+      <div class="row">
+        <input id="taskTitle" class="task-input" type="text" placeholder="Add a task to this list..." onkeydown="if(event.key==='Enter') addTask()" />
+        <input id="taskDue" type="date" />
+        <button class="btn-primary" onclick="addTask()">Add</button>
+      </div>
+
+      <div class="options-bar">
+        <label class="pin-toggle">
+          <input type="checkbox" id="pinCheckbox" onchange="toggleProofSetup()" />
+          <span>Mark as important & pin to top</span>
+        </label>
+      </div>
+
+      <div id="proofSetup" class="proof-setup">
+        <label class="proof-hint">Completion verification (optional):</label>
+        <select id="proofType" onchange="updateProofFields()">
+          <option value="none">No proof required (simple check-off)</option>
+          <option value="note">Written note of what I did</option>
+          <option value="photo">Photo proof (compare against target/reference)</option>
+          <option value="person">Verification from another person (4-digit PIN)</option>
+        </select>
+
+        <div id="noteSetupField" style="display:none;">
+          <input id="notePromptInput" type="text" style="width:100%" placeholder="Optional prompt (e.g., Describe what you finished)" />
+        </div>
+
+        <div id="photoSetupField" style="display:none; flex-direction:column; gap:8px;">
+          <input id="photoTargetInput" type="text" style="width:100%" placeholder="What must the photo show? (e.g., Groceries in bags)" />
+          <label class="proof-hint">Optional reference picture to compare against later:</label>
+          <input id="photoRefFile" type="file" accept="image/*" />
+        </div>
+
+        <div id="personSetupField" style="display:none; gap:8px; flex-wrap:wrap;">
+          <input id="verifierNameInput" type="text" style="flex:1" placeholder="Verifier's name (e.g., Mom, Alex)" />
+          <input id="verifierPinInput" type="password" maxlength="4" style="width:130px" placeholder="4-digit PIN" />
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Pinned & Important</div>
+    <div id="pinnedList" class="task-list"></div>
+
+    <div class="section-title">Tasks</div>
+    <div id="regularList" class="task-list"></div>
+
+    <div class="section-title">Completed</div>
+    <div id="completedList" class="task-list"></div>
+  </div>
+
+  <!-- Completion Verification Modal -->
+  <div id="verifyModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="modalTitle">Confirm Completion</h2>
+      <p id="modalDesc" class="proof-hint"></p>
+      <div id="modalBody" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <div id="modalError" class="error-msg"></div>
+      <div class="row" style="justify-content:flex-end; margin-top:6px;">
+        <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="submitVerification()">Complete Task</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const THEMES = {
+      seafoam: {
+        bg: "#ffffff",
+        surface: "#f4faf8",
+        accentSoft: "#e3f2ee",
+        accent: "#68a697",
+        accentHover: "#569284",
+        border: "#d5e7e2",
+        text: "#1f2933",
+        muted: "#616e7c",
+        cardBg: "#ffffff",
+        inputBg: "#ffffff"
+      },
+      sky: {
+        bg: "#ffffff",
+        surface: "#f4f8fc",
+        accentSoft: "#e3effa",
+        accent: "#5b8fc2",
+        accentHover: "#4a7cad",
+        border: "#d3e2f0",
+        text: "#1f2933",
+        muted: "#616e7c",
+        cardBg: "#ffffff",
+        inputBg: "#ffffff"
+      },
+      sage: {
+        bg: "#ffffff",
+        surface: "#f5f8f4",
+        accentSoft: "#e6efe3",
+        accent: "#729468",
+        accentHover: "#5f7f56",
+        border: "#d7e3d4",
+        text: "#1f2933",
+        muted: "#616e7c",
+        cardBg: "#ffffff",
+        inputBg: "#ffffff"
+      },
+      lavender: {
+        bg: "#ffffff",
+        surface: "#f7f5fc",
+        accentSoft: "#ebe6f7",
+        accent: "#8373b5",
+        accentHover: "#7060a1",
+        border: "#ded7ed",
+        text: "#1f2933",
+        muted: "#616e7c",
+        cardBg: "#ffffff",
+        inputBg: "#ffffff"
+      },
+      sand: {
+        bg: "#ffffff",
+        surface: "#faf7f2",
+        accentSoft: "#f2ebe0",
+        accent: "#a68963",
+        accentHover: "#8f7451",
+        border: "#e6dccd",
+        text: "#292524",
+        muted: "#6b645c",
+        cardBg: "#ffffff",
+        inputBg: "#ffffff"
+      },
+      dark: {
+        bg: "#161b1a",
+        surface: "#1f2625",
+        accentSoft: "#263330",
+        accent: "#68a697",
+        accentHover: "#7ab8a9",
+        border: "#2e3a38",
+        text: "#edf2f1",
+        muted: "#9aa8a5",
+        cardBg: "#1b2221",
+        inputBg: "#161b1a"
+      }
+    };
+
+    const DB_NAME = "SeafoamTodoDB";
+    const STORE_NAME = "appState";
+    let db = null;
+
+    let state = {
+      lists: [{ id: "default", name: "General" }],
+      activeListId: "default",
+      tasks: [],
+      remindersEnabled: true,
+      theme: "seafoam",
+      customColor: "#68a697"
+    };
+
+    let activeVerifyId = null;
+    let nagIndex = 0;
+
+    const neutralNudges = [
+      (t) => `Friendly reminder: "${t.title}" (${getListName(t.listId)}) is marked important and still open whenever you're ready.`,
+      (t) => `Steady progress counts—taking one small step on "${t.title}" will move it closer to done.`,
+      (t) => `"${t.title}" is still on your important list. You've got plenty of time to tackle it calmly.`,
+      (t) => `Checking in on "${t.title}". Even finishing one small piece is a solid win.`
+    ];
+
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      const num = parseInt(clean, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function mixWithWhite(hex, whiteRatio) {
+      const { r, g, b } = hexToRgb(hex);
+      const mr = Math.round(r * (1 - whiteRatio) + 255 * whiteRatio);
+      const mg = Math.round(g * (1 - whiteRatio) + 255 * whiteRatio);
+      const mb = Math.round(b * (1 - whiteRatio) + 255 * whiteRatio);
+      return `rgb(${mr}, ${mg}, ${mb})`;
+    }
+
+    function darkenHex(hex, amount) {
+      const { r, g, b } = hexToRgb(hex);
+      const dr = Math.max(0, Math.round(r * (1 - amount)));
+      const dg = Math.max(0, Math.round(g * (1 - amount)));
+      const db = Math.max(0, Math.round(b * (1 - amount)));
+      return `rgb(${dr}, ${dg}, ${db})`;
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      const selectEl = document.getElementById("themeSelect");
+      const colorInputEl = document.getElementById("customColorInput");
+
+      selectEl.value = state.theme || "seafoam";
+      colorInputEl.value = state.customColor || "#68a697";
+      colorInputEl.style.display = state.theme === "custom" ? "inline-block" : "none";
+
+      let palette;
+      if (state.theme === "custom") {
+        const c = state.customColor || "#68a697";
+        palette = {
+          bg: "#ffffff",
+          surface: mixWithWhite(c, 0.92),
+          accentSoft: mixWithWhite(c, 0.84),
+          accent: c,
+          accentHover: darkenHex(c, 0.14),
+          border: mixWithWhite(c, 0.74),
+          text: "#1f2933",
+          muted: "#616e7c",
+          cardBg: "#ffffff",
+          inputBg: "#ffffff"
+        };
+      } else {
+        palette = THEMES[state.theme] || THEMES.seafoam;
+      }
+
+      root.style.setProperty("--bg", palette.bg);
+      root.style.setProperty("--surface", palette.surface);
+      root.style.setProperty("--accent-soft", palette.accentSoft);
+      root.style.setProperty("--accent", palette.accent);
+      root.style.setProperty("--accent-hover", palette.accentHover);
+      root.style.setProperty("--border", palette.border);
+      root.style.setProperty("--text", palette.text);
+      root.style.setProperty("--muted", palette.muted);
+      root.style.setProperty("--card-bg", palette.cardBg);
+      root.style.setProperty("--input-bg", palette.inputBg);
+    }
+
+    function changeTheme(themeName) {
+      state.theme = themeName;
+      save();
+    }
+
+    function changeCustomColor(hex) {
+      state.customColor = hex;
+      state.theme = "custom";
+      save();
+    }
+
+    function initStorage() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) {
+          loadFromLocalStorage();
+          return resolve();
+        }
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME);
+          }
+        };
+        request.onsuccess = (e) => {
+          db = e.target.result;
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const getReq = tx.objectStore(STORE_NAME).get("main");
+          getReq.onsuccess = () => {
+            if (getReq.result) {
+              state = { ...state, ...getReq.result };
+            } else {
+              loadFromLocalStorage();
+            }
+            ensureValidState();
+            resolve();
+          };
+          getReq.onerror = () => {
+            loadFromLocalStorage();
+            resolve();
+          };
+        };
+        request.onerror = () => {
+          loadFromLocalStorage();
+          resolve();
+        };
+      });
+    }
+
+    function loadFromLocalStorage() {
+      const savedV2 = localStorage.getItem("seafoam_state_v2");
+      if (savedV2) {
+        try {
+          state = { ...state, ...JSON.parse(savedV2) };
+        } catch (_) {}
+        return;
+      }
+      const oldTasks = localStorage.getItem("seafoam_tasks_v1");
+      if (oldTasks) {
+        try {
+          const parsed = JSON.parse(oldTasks);
+          state.tasks = parsed.map((t) => ({ ...t, listId: "default" }));
+        } catch (_) {}
+      }
+    }
+
+    function ensureValidState() {
+      if (!Array.isArray(state.lists) || state.lists.length === 0) {
+        state.lists = [{ id: "default", name: "General" }];
+      }
+      if (!state.lists.some((l) => l.id === state.activeListId)) {
+        state.activeListId = state.lists[0].id;
+      }
+      if (!Array.isArray(state.tasks)) {
+        state.tasks = [];
+      }
+      state.tasks.forEach((t) => {
+        if (!t.listId) t.listId = state.lists[0].id;
+      });
+    }
+
+    function save() {
+      const statusEl = document.getElementById("saveStatus");
+      statusEl.textContent = "Saving...";
+      try {
+        localStorage.setItem("seafoam_state_v2", JSON.stringify(state));
+      } catch (_) {}
+
+      if (db) {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(state, "main");
+        tx.oncomplete = () => {
+          statusEl.textContent = "Saved reliably on device";
+        };
+        tx.onerror = () => {
+          statusEl.textContent = "Saved locally";
+        };
+      } else {
+        statusEl.textContent = "Saved locally";
+      }
+      render();
+    }
+
+    function getListName(listId) {
+      return state.lists.find((l) => l.id === listId)?.name || "General";
+    }
+
+    /* Multiple Lists Management */
+    function switchList(listId) {
+      state.activeListId = listId;
+      save();
+    }
+
+    function createNewList() {
+      const name = prompt("Name for the new list:");
+      if (!name || !name.trim()) return;
+      const newList = { id: "list_" + Date.now(), name: name.trim() };
+      state.lists.push(newList);
+      state.activeListId = newList.id;
+      save();
+    }
+
+    function deleteCurrentList() {
+      if (state.lists.length <= 1) return;
+      const current = state.lists.find((l) => l.id === state.activeListId);
+      if (!confirm(`Delete the "${current.name}" list and its tasks?`)) return;
+      state.tasks = state.tasks.filter((t) => t.listId !== state.activeListId);
+      state.lists = state.lists.filter((l) => l.id !== state.activeListId);
+      state.activeListId = state.lists[0].id;
+      save();
+    }
+
+    /* Reminders Toggle */
+    function toggleReminders() {
+      state.remindersEnabled = !state.remindersEnabled;
+      if (state.remindersEnabled && "Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+      save();
+    }
+
+    function updateReminderButton() {
+      const btn = document.getElementById("notifyBtn");
+      btn.textContent = state.remindersEnabled ? "Reminders: On" : "Reminders: Off";
+      btn.className = state.remindersEnabled ? "btn-soft btn-small" : "btn-ghost btn-small";
+    }
+
+    /* Backup Export / Import */
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `todo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && Array.isArray(imported.tasks) && Array.isArray(imported.lists)) {
+            state = { ...state, ...imported };
+            ensureValidState();
+            save();
+          } else {
+            alert("That file doesn't look like a valid To-Do backup.");
+          }
+        } catch (_) {
+          alert("Could not read that backup file.");
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    /* Task Creation */
+    function toggleProofSetup() {
+      const checked = document.getElementById("pinCheckbox").checked;
+      document.getElementById("proofSetup").classList.toggle("active", checked);
+    }
+
+    function updateProofFields() {
+      const type = document.getElementById("proofType").value;
+      document.getElementById("noteSetupField").style.display = type === "note" ? "block" : "none";
+      document.getElementById("photoSetupField").style.display = type === "photo" ? "flex" : "none";
+      document.getElementById("personSetupField").style.display = type === "person" ? "flex" : "none";
+    }
+
+    function fileToSmallDataUrl(file, callback) {
+      if (!file) return callback(null);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 420;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addTask() {
+      const titleEl = document.getElementById("taskTitle");
+      const title = titleEl.value.trim();
+      if (!title) return;
+
+      const due = document.getElementById("taskDue").value;
+      const pinned = document.getElementById("pinCheckbox").checked;
+      const proofType = document.getElementById("proofType").value;
+
+      const finalizeAdd = (refImage) => {
+        let proofConfig = null;
+        if (pinned && proofType !== "none") {
+          if (proofType === "note") {
+            proofConfig = {
+              type: "note",
+              prompt: document.getElementById("notePromptInput").value.trim() || "Write what you did to finish this task:"
+            };
+          } else if (proofType === "photo") {
+            proofConfig = {
+              type: "photo",
+              target: document.getElementById("photoTargetInput").value.trim() || "Photo showing completed task",
+              refImage
+            };
+          } else if (proofType === "person") {
+            const pin = document.getElementById("verifierPinInput").value.trim();
+            if (!/^\d{4}$/.test(pin)) {
+              alert("Please enter a 4-digit PIN for the person verifying this task.");
+              return;
+            }
+            proofConfig = {
+              type: "person",
+              verifierName: document.getElementById("verifierNameInput").value.trim() || "Verifier",
+              pin
+            };
+          }
+        }
+
+        state.tasks.unshift({
+          id: Date.now().toString(),
+          listId: state.activeListId,
+          title,
+          due,
+          pinned,
+          done: false,
+          subtasks: [],
+          proofConfig,
+          completedProof: null
+        });
+
+        titleEl.value = "";
+        document.getElementById("taskDue").value = "";
+        document.getElementById("pinCheckbox").checked = false;
+        document.getElementById("proofType").value = "none";
+        document.getElementById("notePromptInput").value = "";
+        document.getElementById("photoTargetInput").value = "";
+        document.getElementById("photoRefFile").value = "";
+        document.getElementById("verifierNameInput").value = "";
+        document.getElementById("verifierPinInput").value = "";
+        updateProofFields();
+        toggleProofSetup();
+        save();
+      };
+
+      if (pinned && proofType === "photo") {
+        const refFile = document.getElementById("photoRefFile").files[0];
+        fileToSmallDataUrl(refFile, finalizeAdd);
+      } else {
+        finalizeAdd(null);
+      }
+    }
+
+    /* Reordering Within Section */
+    function moveTask(taskId, direction) {
+      const target = state.tasks.find((t) => t.id === taskId);
+      if (!target || target.done) return;
+
+      const siblingIndices = [];
+      state.tasks.forEach((t, idx) => {
+        if (t.listId === target.listId && !t.done && t.pinned === target.pinned) {
+          siblingIndices.push(idx);
+        }
+      });
+
+      const currentPos = siblingIndices.indexOf(state.tasks.indexOf(target));
+      const swapPos = currentPos + direction;
+      if (swapPos < 0 || swapPos >= siblingIndices.length) return;
+
+      const idxA = siblingIndices[currentPos];
+      const idxB = siblingIndices[swapPos];
+      const temp = state.tasks[idxA];
+      state.tasks[idxA] = state.tasks[idxB];
+      state.tasks[idxB] = temp;
+      save();
+    }
+
+    /* Subtasks, Pinning & Deletion */
+    function addSubtask(taskId, inputEl) {
+      const text = inputEl.value.trim();
+      if (!text) return;
+      const task = state.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+      task.subtasks.push({ id: Date.now().toString(), text, done: false });
+      inputEl.value = "";
+      save();
+    }
+
+    function toggleSubtask(taskId, subId) {
+      const task = state.tasks.find((t) => t.id === taskId);
+      const sub = task?.subtasks.find((s) => s.id === subId);
+      if (sub) {
+        sub.done = !sub.done;
+        save();
+      }
+    }
+
+    function togglePin(taskId) {
+      const task = state.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+      task.pinned = !task.pinned;
+      save();
+    }
+
+    function deleteTask(taskId) {
+      state.tasks = state.tasks.filter((t) => t.id !== taskId);
+      save();
+    }
+
+    /* Completion & Optional Verification */
+    function handleCheckClick(taskId) {
+      const task = state.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+
+      if (task.done) {
+        task.done = false;
+        save();
+        return;
+      }
+
+      if (task.pinned && task.proofConfig) {
+        openVerifyModal(task);
+      } else {
+        task.done = true;
+        save();
+      }
+    }
+
+    function openVerifyModal(task) {
+      activeVerifyId = task.id;
+      const modal = document.getElementById("verifyModal");
+      const titleEl = document.getElementById("modalTitle");
+      const descEl = document.getElementById("modalDesc");
+      const bodyEl = document.getElementById("modalBody");
+      document.getElementById("modalError").textContent = "";
+
+      titleEl.textContent = `Verify: ${task.title}`;
+      bodyEl.innerHTML = "";
+
+      const cfg = task.proofConfig;
+      if (cfg.type === "note") {
+        descEl.textContent = cfg.prompt;
+        bodyEl.innerHTML = `<textarea id="verifyNoteInput" rows="3" placeholder="Type what you completed..."></textarea>`;
+      } else if (cfg.type === "photo") {
+        descEl.textContent = `Required photo: ${cfg.target}`;
+        let refHtml = cfg.refImage ? `<div class="proof-hint">Reference example:</div><img class="ref-preview" src="${cfg.refImage}" />` : "";
+        bodyEl.innerHTML = `
+          ${refHtml}
+          <input id="verifyPhotoInput" type="file" accept="image/*" capture="environment" />
+          <input id="verifyPhotoCaption" type="text" placeholder="Brief note about your photo (optional)" />
+        `;
+      } else if (cfg.type === "person") {
+        descEl.textContent = `Ask ${cfg.verifierName} to enter their 4-digit verification PIN.`;
+        bodyEl.innerHTML = `<input id="verifyPinEntry" type="password" maxlength="4" placeholder="Enter 4-digit PIN" />`;
+      }
+
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      activeVerifyId = null;
+      document.getElementById("verifyModal").classList.remove("open");
+    }
+
+    function submitVerification() {
+      const task = state.tasks.find((t) => t.id === activeVerifyId);
+      if (!task) return;
+      const errEl = document.getElementById("modalError");
+      const cfg = task.proofConfig;
+
+      if (cfg.type === "note") {
+        const val = document.getElementById("verifyNoteInput").value.trim();
+        if (val.length < 3) {
+          errEl.textContent = "Please write a brief note of what you did first.";
+          return;
+        }
+        task.completedProof = { type: "note", text: val };
+        task.done = true;
+        closeModal();
+        save();
+      } else if (cfg.type === "photo") {
+        const file = document.getElementById("verifyPhotoInput").files[0];
+        if (!file) {
+          errEl.textContent = "Please attach or take a photo to verify completion.";
+          return;
+        }
+        const caption = document.getElementById("verifyPhotoCaption").value.trim();
+        fileToSmallDataUrl(file, (imgData) => {
+          task.completedProof = { type: "photo", image: imgData, caption };
+          task.done = true;
+          closeModal();
+          save();
+        });
+      } else if (cfg.type === "person") {
+        const entered = document.getElementById("verifyPinEntry").value.trim();
+        if (entered !== cfg.pin) {
+          errEl.textContent = "Incorrect PIN. Have your verifier try again.";
+          return;
+        }
+        task.completedProof = { type: "person", verifierName: cfg.verifierName };
+        task.done = true;
+        closeModal();
+        save();
+      }
+    }
+
+    /* Reminders */
+    function updateNagBanner() {
+      const banner = document.getElementById("nagBanner");
+      if (!state.remindersEnabled) {
+        banner.classList.add("hidden");
+        return;
+      }
+      const openImportant = state.tasks.filter((t) => t.pinned && !t.done);
+      if (openImportant.length === 0) {
+        banner.classList.add("hidden");
+        return;
+      }
+      banner.classList.remove("hidden");
+      const target = openImportant[nagIndex % openImportant.length];
+      const msgFn = neutralNudges[nagIndex % neutralNudges.length];
+      document.getElementById("nagText").textContent = msgFn(target);
+    }
+
+    function rotateNag() {
+      nagIndex++;
+      updateNagBanner();
+    }
+
+    setInterval(() => {
+      if (!state.remindersEnabled) return;
+      const openImportant = state.tasks.filter((t) => t.pinned && !t.done);
+      if (openImportant.length > 0) {
+        rotateNag();
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("Task Check-In", {
+            body: document.getElementById("nagText").textContent
+          });
+        }
+      }
+    }, 1000 * 60 * 30);
+
+    function renderTaskCard(task, indexInGroup, totalInGroup) {
+      const card = document.createElement("div");
+      card.className = `task-card ${task.pinned && !task.done ? "pinned" : ""} ${task.done ? "done" : ""}`;
+
+      let proofLabel = "";
+      if (task.pinned && task.proofConfig && !task.done) {
+        if (task.proofConfig.type === "note") proofLabel = "Requires written note";
+        if (task.proofConfig.type === "photo") proofLabel = `Photo proof: ${task.proofConfig.target}`;
+        if (task.proofConfig.type === "person") proofLabel = `Verified by ${task.proofConfig.verifierName}`;
+      }
+
+      const subtasksHtml = task.subtasks.map((s) => `
+        <div class="subtask-row">
+          <input type="checkbox" ${s.done ? "checked" : ""} onchange="toggleSubtask('${task.id}', '${s.id}')" />
+          <span class="${s.done ? "sub-done" : ""}">${escapeHtml(s.text)}</span>
+        </div>
+      `).join("");
+
+      let completedProofHtml = "";
+      if (task.done && task.completedProof) {
+        if (task.completedProof.type === "note") {
+          completedProofHtml = `<div class="proof-record">Completed note: ${escapeHtml(task.completedProof.text)}</div>`;
+        } else if (task.completedProof.type === "photo") {
+          completedProofHtml = `<div class="proof-record">Photo verified${task.completedProof.caption ? ": " + escapeHtml(task.completedProof.caption) : ""}<img src="${task.completedProof.image}" /></div>`;
+        } else if (task.completedProof.type === "person") {
+          completedProofHtml = `<div class="proof-record">Verified by ${escapeHtml(task.completedProof.verifierName)}</div>`;
+        }
+      }
+
+      const reorderControls = !task.done ? `
+        <button class="btn-ghost btn-icon" title="Move up" ${indexInGroup === 0 ? "disabled" : ""} onclick="moveTask('${task.id}', -1)">↑</button>
+        <button class="btn-ghost btn-icon" title="Move down" ${indexInGroup === totalInGroup - 1 ? "disabled" : ""} onclick="moveTask('${task.id}', 1)">↓</button>
+      ` : "";
+
+      card.innerHTML = `
+        <div class="task-main">
+          <button class="check-circle ${task.done ? "checked" : ""}" onclick="handleCheckClick('${task.id}')">
+            ${task.done ? "✓" : ""}
+          </button>
+          <div class="task-body">
+            <div class="task-title">${escapeHtml(task.title)}</div>
+            <div class="task-meta">
+              ${task.due ? `<span>Due ${task.due}</span>` : ""}
+              ${proofLabel ? `<span>${escapeHtml(proofLabel)}</span>` : ""}
+            </div>
+          </div>
+          <div class="task-actions">
+            ${reorderControls}
+            ${!task.done ? `<button class="btn-ghost btn-small" onclick="togglePin('${task.id}')">${task.pinned ? "Unpin" : "Important"}</button>` : ""}
+            <button class="btn-ghost btn-small" onclick="deleteTask('${task.id}')">Delete</button>
+          </div>
+        </div>
+        <div class="subtasks">
+          ${subtasksHtml}
+          ${!task.done ? `
+            <div class="add-subtask-form">
+              <input type="text" placeholder="Add a subtask step..." onkeydown="if(event.key==='Enter') addSubtask('${task.id}', this)" />
+              <button class="btn-ghost btn-small" onclick="addSubtask('${task.id}', this.previousElementSibling)">+ Step</button>
+            </div>
+          ` : ""}
+        </div>
+        ${completedProofHtml}
+      `;
+      return card;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function render() {
+      applyTheme();
+
+      const tabsEl = document.getElementById("listTabs");
+      tabsEl.innerHTML = "";
+      state.lists.forEach((list) => {
+        const btn = document.createElement("button");
+        btn.className = `list-tab ${list.id === state.activeListId ? "active" : ""}`;
+        btn.textContent = list.name;
+        btn.onclick = () => switchList(list.id);
+        tabsEl.appendChild(btn);
+      });
+      document.getElementById("deleteListBtn").disabled = state.lists.length <= 1;
+
+      updateReminderButton();
+
+      const pinnedEl = document.getElementById("pinnedList");
+      const regularEl = document.getElementById("regularList");
+      const completedEl = document.getElementById("completedList");
+
+      pinnedEl.innerHTML = "";
+      regularEl.innerHTML = "";
+      completedEl.innerHTML = "";
+
+      const listTasks = state.tasks.filter((t) => t.listId === state.activeListId);
+      const pinned = listTasks.filter((t) => t.pinned && !t.done);
+      const regular = listTasks.filter((t) => !t.pinned && !t.done);
+      const completed = listTasks.filter((t) => t.done);
+
+      if (pinned.length === 0) pinnedEl.innerHTML = `<div class="empty-state">No important tasks in this list.</div>`;
+      else pinned.forEach((t, i) => pinnedEl.appendChild(renderTaskCard(t, i, pinned.length)));
+
+      if (regular.length === 0) regularEl.innerHTML = `<div class="empty-state">No other open tasks in this list.</div>`;
+      else regular.forEach((t, i) => regularEl.appendChild(renderTaskCard(t, i, regular.length)));
+
+      if (completed.length === 0) completedEl.innerHTML = `<div class="empty-state">Nothing completed yet.</div>`;
+      else completed.forEach((t, i) => completedEl.appendChild(renderTaskCard(t, i, completed.length)));
+
+      updateNagBanner();
+    }
+
+    initStorage().then(render);
+  </script>
+</body>
+</html>
