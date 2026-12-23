@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#68a697" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Tasks" />
+  <link id="faviconLink" rel="icon" type="image/png" />
+  <link id="appleIconLink" rel="apple-touch-icon" />
+  <link id="manifestLink" rel="manifest" />
   <title>Tasks</title>
   <style>
     :root {
@@ -745,6 +752,14 @@
         </ul>
       </div>
 
+      <div class="help-section">
+        <h3>4. Add to Your Phone Home Screen</h3>
+        <ul class="help-list">
+          <li><strong>iPhone (Safari):</strong> Open this website in Safari, tap the <strong>Share</strong> button at the bottom (square with an up arrow), scroll down, and tap <strong>Add to Home Screen</strong>.</li>
+          <li><strong>Android (Chrome):</strong> Open this website in Chrome, tap the <strong>three-dot menu</strong> in the top-right corner, and tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</li>
+        </ul>
+      </div>
+
       <div class="row" style="justify-content:flex-end; margin-top:4px;">
         <button class="btn-primary" onclick="closeHelpModal()">Got it</button>
       </div>
@@ -752,6 +767,62 @@
   </div>
 
   <script>
+    function setupAppIconAndManifest(accentColor) {
+      const size = 512;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      const radius = 112;
+      ctx.fillStyle = accentColor || "#68a697";
+      ctx.beginPath();
+      ctx.moveTo(radius, 0);
+      ctx.lineTo(size - radius, 0);
+      ctx.quadraticCurveTo(size, 0, size, radius);
+      ctx.lineTo(size, size - radius);
+      ctx.quadraticCurveTo(size, size, size - radius, size);
+      ctx.lineTo(radius, size);
+      ctx.quadraticCurveTo(0, size, 0, size - radius);
+      ctx.lineTo(0, radius);
+      ctx.quadraticCurveTo(0, 0, radius, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 44;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(152, 266);
+      ctx.lineTo(226, 340);
+      ctx.lineTo(368, 184);
+      ctx.stroke();
+
+      const iconDataUrl = canvas.toDataURL("image/png");
+      document.getElementById("faviconLink").href = iconDataUrl;
+      document.getElementById("appleIconLink").href = iconDataUrl;
+
+      const manifest = {
+        name: "Tasks",
+        short_name: "Tasks",
+        start_url: window.location.href,
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: accentColor || "#68a697",
+        icons: [
+          {
+            src: iconDataUrl,
+            sizes: "512x512",
+            type: "image/png"
+          }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      document.getElementById("manifestLink").href = manifestUrl;
+    }
+
     const THEMES = {
       seafoam: {
         bg: "#ffffff",
@@ -920,6 +991,10 @@
       root.style.setProperty("--muted", palette.muted);
       root.style.setProperty("--card-bg", palette.cardBg);
       root.style.setProperty("--input-bg", palette.inputBg);
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", palette.accent);
+      setupAppIconAndManifest(palette.accent);
     }
 
     function changeTheme(themeName) {
